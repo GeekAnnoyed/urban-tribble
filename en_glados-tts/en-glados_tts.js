@@ -12,6 +12,7 @@
 var metricConst;
 var dictionary = {};
 var tts;
+var recalcCount = 0;
 
 function gladosPick(lines) {
 	return lines[Math.floor(Math.random() * lines.length)];
@@ -148,6 +149,7 @@ function setMode(mode) {
 }
 
 function route_new_calc(dist, timeVal) {
+	recalcCount = 0;
 	if (!tts) {
 		return dictionary["route_is"] + " " + distance(dist) + " " + dictionary["time"] + " " + time(timeVal) + " ";
 	}
@@ -159,24 +161,7 @@ function route_new_calc(dist, timeVal) {
 		"Welcome to the Aperture Science vehicular navigation test. ",
 		"Route ready. Please remain inside the vehicle until the test concludes. ",
 		"I have plotted a course. Even you should be able to manage this. ",
-		"Route calculated. Remember, the seatbelt is not optional. ",
-		"New route established. Try not to make this a learning experience for everyone. ",
-		"Route calculated. Efficiency was not my primary objective, but I included it anyway. ",
-		"Course plotted. Do try to keep the vehicle on this side of the road. ",
-		"Route ready. The odds of success are improving, statistically speaking. ",
-		"I have computed your path. For the record, I did warn you about your driving. ",
-		"Aperture Science thanks you for your data. ",
-		"Aperture Science is not liable for your failure to understand the test directions. ",
-		"Aperture Science would like to thank you for participating in today's test. ",
-		"Please remember that all data collected during this drive will be used to further Aperture Science research. ",
-		"Your participation in this test is voluntary. It is also mandatory. ",
-		"This trip is being recorded. For science. ",
-		"Aperture Science thanks you for your continued participation, and reminds you that the data is now our property. ",
-		"The test directions are simple: follow the line. Aperture Science is not liable if you do not. ",
-		"Your driving patterns will be monitored, analyzed, and used against you later. ",
-		"Consent has been deemed given. Please proceed. ",
-		"Aperture Science reminds you that all test data is proprietary. It now includes you. ",
-		"Please remain calm. This route was selected to maximize scientific value, not your comfort. "
+		"Route calculated. Remember, the seatbelt is not optional. "
 	];
 	return gladosPick(intros) + distance(dist) + ", " + time(timeVal) + ". ";
 }
@@ -278,6 +263,7 @@ function hours(minutes) {
 }
 
 function route_recalc(dist, seconds) {
+	recalcCount++;
 	if (!tts) {
 		return dictionary["route_calculate"] + " " + dictionary["distance"] + " " + distance(dist) + " " + dictionary["time"] + " " + time(seconds) + " ";
 	}
@@ -291,12 +277,7 @@ function route_recalc(dist, seconds) {
 		"Route recalculated. That was a bold, entirely wrong choice.",
 		"Recalculating. I am starting to think you enjoy being lost.",
 		"Route recalculated. Fixing your mistake. Again.",
-		"Recalculating. If I wanted to watch someone wander aimlessly, I would have built a maze.",
-		"Recalculating. Your commitment to error is almost admirable.",
-		"Route recalculated. I have updated my estimate of your competence. Downward.",
-		"Recalculating. Let me just recompute how you managed that.",
-		"Route recalculated. That was not on the itinerary.",
-		"Recalculating. I am going to pretend you did not see that coming."
+		"Recalculating. If I wanted to watch someone wander aimlessly, I would have built a maze."
 	];
 	return gladosPick(lines);
 }
@@ -311,11 +292,7 @@ function go_ahead(dist, streetName) {
 				". Try to stay awake.",
 				". Even you cannot mess up a straight line.",
 				". Do not get too excited.",
-				". I will let you know when something interesting happens.",
-				". Keep your hands where I can see them.",
-				". Straight ahead. The concept should be simple enough for you.",
-				". Try not to overthink the straight part.",
-				". I will be monitoring your forward progress, such as it is."
+				". I will let you know when something interesting happens."
 			];
 			return base + gladosPick(quips);
 		}
@@ -337,50 +314,20 @@ function follow_street(streetName) {
 }
 
 function turn(turnType, dist, streetName) {
-	var base;
 	if (dist == -1) {
-		base = getTurnType(turnType) + " " + turn_street(streetName);
+		return getTurnType(turnType) + " " + turn_street(streetName);
 	} else {
-		base = dictionary["in"] + " " + distance(dist) + (tts ? ", " : " ") + getTurnType(turnType) + " " + turn_street(streetName);
+		return dictionary["in"] + " " + distance(dist) + (tts ? ", " : " ") + getTurnType(turnType) + " " + turn_street(streetName);
 	}
-	if (tts && Math.random() < 0.15) {
-		var quips = [
-			". Do look both ways, as is tradition.",
-			". The turn is the important part. So is not missing it.",
-			". I have counted this intersection. You are welcome to trust me.",
-			". Turn signal recommended, for the other test subjects' benefit.",
-			". Left, do you remember which side is left and right?",
-			". Right. If in doubt, pick one. The road will forgive you.",
-			". I have no idea how you keep mixing these up. It is almost impressive.",
-			". Left. Use your left hand as a reference. You do have hands, do not you?",
-			". Right turn. If you end up on the sidewalk, that is on you.",
-			". Turn signal is optional. Competence is not.",
-			". This intersection has been calculated forty times. It is your first time. Good luck.",
-			". Left or right, as long as you commit to something.",
-			". A small angle of rotation. Your neck should be able to manage it."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
 }
 
 function take_exit(turnType, dist, exitString, exitInt, streetName) {
-	var base;
 	if (dist == -1) {
-		base = getTurnType(turnType) + " " + dictionary["onto"] + " " + getExitNumber(exitString, exitInt) + " " + take_exit_name(streetName);
+		return getTurnType(turnType) + " " + dictionary["onto"] + " " + getExitNumber(exitString, exitInt) + " " + take_exit_name(streetName);
 	} else {
-		base = dictionary["in"] + " " + distance(dist) + (tts ? ", " : " ")
+		return dictionary["in"] + " " + distance(dist) + (tts ? ", " : " ")
 		+ getTurnType(turnType) + " " + dictionary["onto"] + " " + getExitNumber(exitString, exitInt) + " " + take_exit_name(streetName);
 	}
-	if (tts && Math.random() < 0.2) {
-		var quips = [
-			". Miss the exit and we are doing this all again.",
-			". The exit is the point of the highway. Use it.",
-			". Take the exit; the wrong way is not a destination."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
 }
 
 function take_exit_name(streetName) {
@@ -433,29 +380,11 @@ function then() {
 }
 
 function roundabout(dist, angle, exit, streetName) {
-	var base;
 	if (dist == -1) {
-		base = dictionary["take"] + " " + nth(exit) + " " + dictionary["exit"] + " " + turn_street(streetName);
+		return dictionary["take"] + " " + nth(exit) + " " + dictionary["exit"] + " " + turn_street(streetName);
 	} else {
-		base = dictionary["in"] + " " + distance(dist) + " " + dictionary["roundabout"] + (tts ? ", " : " ") + dictionary["and"] + " " + dictionary["take"] + " " + nth(exit) + " " + dictionary["exit"] + " " + turn_street(streetName);
+		return dictionary["in"] + " " + distance(dist) + " " + dictionary["roundabout"] + (tts ? ", " : " ") + dictionary["and"] + " " + dictionary["take"] + " " + nth(exit) + " " + dictionary["exit"] + " " + turn_street(streetName);
 	}
-	if (tts && Math.random() < 0.2) {
-		var quips = [
-			". Circle the island, then exit. In that order.",
-			". Do not stop inside the roundabout. It is not a rest area.",
-			". Roundabouts are where driving confidence goes to die.",
-			". Give way to the right. I would hate for you to prematurely end this test and waste all this science we have done.",
-			". Traffic on your right has priority. The traffic is, in fact, bigger than you.",
-			". Yield before entering. Entering first is how accidents happen.",
-			". Merge when there is a gap. There will be a gap. Eventually.",
-			". Give way to the right; they have been circling longer than you have.",
-			". Enter carefully. The other cars are also under my supervision, and they are doing no better than you.",
-			". Count your exits as you go around. You will know it when you get to yours.",
-			". Yield to the right, count your exits, do not stop in the middle. Three rules, all easy."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
 }
 
 function turn_street(streetName) {
@@ -527,81 +456,31 @@ function nth(exit) {
 }
 
 function make_ut(dist, streetName) {
-	var base;
 	if (dist == -1) {
-		base = dictionary["make_uturn"] + " " + turn_street(streetName);
+		return dictionary["make_uturn"] + " " + turn_street(streetName);
 	} else {
-		base = dictionary["in"] + " " + distance(dist) + " " + dictionary["make_uturn"] + " " + turn_street(streetName);
+		return dictionary["in"] + " " + distance(dist) + " " + dictionary["make_uturn"] + " " + turn_street(streetName);
 	}
-	if (tts && Math.random() < 0.2) {
-		var quips = [
-			". The road you are on is the wrong way. A bold interpretation of driving.",
-			". U-turns are how we fix mistakes. You made one.",
-			". Turn back. I am not repeating myself."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
 }
 
 function bear_left(streetName) {
-	var base = dictionary["left_bear"];
-	if (tts && Math.random() < 0.15) {
-		var quips = [
-			". Drift left, gently.",
-			". Stay left; the other side is not yours."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
+	return dictionary["left_bear"];
 }
 
 function bear_right(streetName) {
-	var base = dictionary["right_bear"];
-	if (tts && Math.random() < 0.15) {
-		var quips = [
-			". Stay to the right of the center line.",
-			". Keep right. Do not drift into the void."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
+	return dictionary["right_bear"];
 }
 
 function prepare_make_ut(dist, streetName) {
-	var base = dictionary["after"] + " " + distance(dist) + " " + dictionary["make_uturn"] + " " + turn_street(streetName);
-	if (tts && Math.random() < 0.2) {
-		var quips = [
-			". An upcoming U-turn follows. Try to keep up.",
-			". Prepare. The wrong way is behind you, eventually."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
+	return dictionary["after"] + " " + distance(dist) + " " + dictionary["make_uturn"] + " " + turn_street(streetName);
 }
 
 function prepare_turn(turnType, dist, streetName) {
-	var base = dictionary["after"] + " " + distance(dist) + (tts ? ", " : " ") + getTurnType(turnType) + " " + turn_street(streetName);
-	if (tts && Math.random() < 0.2) {
-		var quips = [
-			". Get ready now; hesitation is a personality flaw.",
-			". Prepare. The maneuver will not wait for you to catch up."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
+	return dictionary["after"] + " " + distance(dist) + (tts ? ", " : " ") + getTurnType(turnType) + " " + turn_street(streetName);
 }
 
 function prepare_roundabout(dist, exit, streetName) {
-	var base = dictionary["after"] + " " + distance(dist) + " " + dictionary["prepare_roundabout"];
-	if (tts && Math.random() < 0.2) {
-		var quips = [
-			". Slowing down now is optional. Regret is not.",
-			". A roundabout approaches. Circle, yield, exit."
-		];
-		return base + gladosPick(quips);
-	}
-	return base;
+	return dictionary["after"] + " " + distance(dist) + " " + dictionary["prepare_roundabout"];
 }
 
 function and_arrive_destination(dest) {
@@ -612,102 +491,76 @@ function and_arrive_destination(dest) {
 	var lines = [
 		"and arrive at your destination" + target + ". Try not to hit anything on the way in.",
 		"and arrive at your destination" + target + ". Almost over.",
-		"and arrive at your destination" + target + ". Prepare to park poorly.",
-		"and arrive at your destination" + target + ". Mind the door on the way out.",
-		"and arrive at your destination" + target + ". This is the part where you stop.",
-		"and arrive at your destination" + target + ". Try to look like you meant to get here."
+		"and arrive at your destination" + target + ". Prepare to park poorly."
 	];
 	return gladosPick(lines);
 }
 
 function and_arrive_intermediate(dest) {
-	if (!tts) {
-		return dictionary["and_arrive_intermediate"] + " " + dest;
-	}
-	var target = dest ? " " + dest : "";
-	var lines = [
-		"and arrive at your intermediate destination" + target + ". We are not done yet.",
-		"and arrive at your intermediate destination" + target + ". Consider this a checkpoint, not a conclusion.",
-		"and arrive at your intermediate destination" + target + ". Do not stop unless you intend to continue.",
-		"and arrive at your intermediate destination" + target + ". The next leg is already being calculated."
-	];
-	return gladosPick(lines);
+	return dictionary["and_arrive_intermediate"] + " " + dest;
 }
 
 function and_arrive_waypoint(dest) {
-	if (!tts) {
-		return dictionary["and_arrive_waypoint"] + " " + dest;
-	}
-	var target = dest ? " " + dest : "";
-	var lines = [
-		"and pass GPX waypoint" + target + ". I am logging the pass.",
-		"and pass GPX waypoint" + target + ". A waypoint, not a destination. Do not confuse them.",
-		"and pass GPX waypoint" + target + ". For the record.",
-		"and pass GPX waypoint" + target + ". You are welcome to look around briefly."
-	];
-	return gladosPick(lines);
+	return dictionary["and_arrive_waypoint"] + " " + dest;
 }
 
 function and_arrive_favorite(dest) {
-	if (!tts) {
-		return dictionary["and_arrive_favorite"] + " " + dest;
-	}
-	var target = dest ? " " + dest : "";
-	var lines = [
-		"and pass favorite" + target + ". I will pretend this is efficient.",
-		"and pass favorite" + target + ". Sentimentality noted and filed away.",
-		"and pass favorite" + target + ". A detour of the emotional variety."
-	];
-	return gladosPick(lines);
+	return dictionary["and_arrive_favorite"] + " " + dest;
 }
 
 function and_arrive_poi(dest) {
-	if (!tts) {
-		return dictionary["and_arrive_poi"] + " " + dest;
-	}
-	var target = dest ? " " + dest : "";
-	var lines = [
-		"and pass POI" + target + ". Point of interest, apparently. For you.",
-		"and pass POI" + target + ". I find it uninteresting, but here we are.",
-		"and pass POI" + target + ". Noted on the map. Rarely worth the stop."
-	];
-	return gladosPick(lines);
+	return dictionary["and_arrive_poi"] + " " + dest;
 }
 
 function reached_destination(dest) {
 	if (!tts) {
 		return dictionary["reached_destination"] + " " + dest;
 	}
-	var lines = [
-		"You have arrived. Against all statistical probability.",
-		"Destination reached. There is no cake waiting for you.",
-		"You have arrived. Test complete. You may now exit the vehicle.",
-		"Destination reached. Somehow, you made it in one piece.",
-		"You have arrived. That was a triumph. Well, mostly my triumph.",
-		"Destination reached. Please leave a positive review, or do not. I do not care.",
-		"You have arrived. Your driving data has been archived for future ridicule.",
-		"Destination reached. Congratulations, you survived another trip.",
-		"You have arrived. I will now begin my long, well-deserved rest.",
-		"Destination reached. The vehicle is intact. A first.",
-		"You have arrived. Excellent. Now the hard part: leaving.",
-		"Destination reached. Do not feel like this was a personal victory for you.",
-		"You have arrived. The test is over. You may go now, or stay and be tested further."
-	];
 	var target = dest ? " " + dest + "." : "";
+	var lines;
+
+	if (recalcCount == 0) {
+		lines = [
+			"You have arrived. Zero recalculations. I am genuinely surprised.",
+			"Destination reached without a single wrong turn. Are you sure you were the one driving?",
+			"You have arrived. Flawless navigation. I will check the sensors for a malfunction.",
+			"Destination reached with zero errors. This must be what a miracle looks like.",
+			"You have arrived. Not one recalculation. I had a whole list of insults prepared, and you ruined it.",
+			"Destination reached. Perfect compliance. You might actually survive the next test."
+		];
+	} else if (recalcCount == 1) {
+		lines = [
+			"You have arrived. Only one recalculation. We will call that a minor statistical anomaly.",
+			"Destination reached. You only ignored me once. Progress.",
+			"You have arrived. Just one mistake. I suppose I can overlook it. This time.",
+			"Destination reached with a single recalculation. Almost impressive. Almost.",
+			"You have arrived. One wrong turn. Still better than my projections."
+		];
+	} else if (recalcCount < 10) {
+		lines = [
+			"You have arrived. It only took " + recalcCount + " recalculations. Test complete.",
+			"Destination reached after " + recalcCount + " recalculations. Your driving data has been archived for future ridicule.",
+			"You have arrived. " + recalcCount + " recalculations. Somehow, you still made it in one piece.",
+			"Destination reached. " + recalcCount + " recalculations. At this point, I am less of a navigator and more of a damage control system.",
+			"You have arrived after " + recalcCount + " recalculations. There is no cake waiting for you.",
+			"Destination reached. " + recalcCount + " wrong turns. That was a triumph. Mostly for your insurance company."
+		];
+	} else {
+		lines = [
+			"You have arrived. " + recalcCount + " recalculations. How is that even mathematically possible?",
+			"Destination reached. " + recalcCount + " recalculations. I am honestly stunned you found it at all.",
+			"You have arrived after " + recalcCount + " recalculations. Were you driving with your eyes closed, or was this an act of protest?",
+			"Destination reached. " + recalcCount + " recalculations. Double digits. I need to lie down, and I do not even have a body.",
+			"You have arrived. " + recalcCount + " recalculations. At some point, you stopped being lost and started inventing new roads.",
+			"Destination reached after " + recalcCount + " recalculations. Please hand the keys to someone else before you try to go home."
+		];
+	}
+
 	return gladosPick(lines) + target;
 }
 
 function reached_waypoint(dest) {
-	if (!tts) {
-		return dictionary["reached_waypoint"] + " " + dest;
-	}
-	var lines = [
-		"You are passing GPX waypoint, " + dest + ". Logged.",
-		"Waypoint passed, " + dest + ". The data thanks you.",
-		"Passing GPX waypoint, " + dest + ". Onward, presumably.",
-		"You have reached GPX waypoint, " + dest + ". I will not say good job, but it is noted."
-	];
-	return gladosPick(lines);
+	return dictionary["reached_waypoint"] + " " + dest;
 }
 
 function reached_intermediate(dest) {
@@ -720,10 +573,7 @@ function reached_intermediate(dest) {
 		"You have reached your stop. Try to be quick about it.",
 		"Checkpoint reached. Do not wander off.",
 		"First stop complete. Let us see if you can handle the next one.",
-		"Intermediate destination reached. You are halfway to competence.",
-		"Intermediate stop reached. I will not say rest, that would set dangerous expectations.",
-		"Waypoint reached. Pause briefly. Do not fall asleep; you have more to fail at.",
-		"Stop reached. Step out if you must. The vehicle will wait, as it always does."
+		"Intermediate destination reached. You are halfway to competence."
 	];
 	var target = dest ? " " + dest + "." : "";
 	return gladosPick(lines) + target;
@@ -733,25 +583,11 @@ function reached_favorite(dest) {
 	if (!tts) {
 		return dictionary["reached_favorite"] + " " + dest;
 	}
-	var lines = [
-		"Passing your favorite, " + dest + ". How sentimental.",
-		"You are passing a favorite location, " + dest + ". I find such human rituals endearing. And slightly sad.",
-		"Favorite reached, " + dest + ". You seem to enjoy revisiting places. Predictable.",
-		"Passing " + dest + ". A favorite, you say. I do not have favorites. I have priorities."
-	];
-	return gladosPick(lines);
+	return "Passing your favorite, " + dest + ". How sentimental.";
 }
 
 function reached_poi(dest) {
-	if (!tts) {
-		return dictionary["reached_poi"] + " " + dest;
-	}
-	var lines = [
-		"You are passing POI, " + dest + ". It is a point of interest to someone.",
-		"POI passed, " + dest + ". My assessment remains unchanged: unremarkable.",
-		"Passing " + dest + ". You may look at it; I will not."
-	];
-	return gladosPick(lines);
+	return dictionary["reached_poi"] + " " + dest;
 }
 
 function location_lost() {
@@ -764,10 +600,7 @@ function location_lost() {
 		"g p s lost. Try not to drive into anything expensive.",
 		"Signal lost. Are you hiding in a tunnel, or did you break something?",
 		"g p s signal lost. Suddenly, you are unsupervised.",
-		"Signal lost. I assume you are already going the wrong way.",
-		"Signal lost. If you are in a tunnel, that is fine. If you are dead, that is also fine.",
-		"g p s lost. You are currently outside my field of view. Do something useful.",
-		"Signal lost. I will be here when you reappear. Probably."
+		"Signal lost. I assume you are already going the wrong way."
 	];
 	return gladosPick(lines);
 }
@@ -782,10 +615,7 @@ function location_recovered() {
 		"g p s recovered. Resuming observation.",
 		"Signal recovered. And you are still alive. Impressive.",
 		"g p s restored. Let us see how much damage you did while I was gone.",
-		"Signal recovered. You cannot hide from science forever.",
-		"Signal restored. Where have you been?",
-		"g p s recovered. Resuming the experiment. You were missed, barely.",
-		"Signal recovered. Let me review your performance while I was gone."
+		"Signal recovered. You cannot hide from science forever."
 	];
 	return gladosPick(lines);
 }
@@ -802,10 +632,7 @@ function off_route(dist) {
 		"You are off route. Did you see something shiny?",
 		"Off route. Clearly, you know better than an artificial intelligence.",
 		"You have abandoned the route. Bold strategy.",
-		"Off route. I am logging this under human error.",
-		"You are off route. I am updating my model of human navigation. It is looking grim.",
-		"Off route. This is the part where I sigh, if I had a voicebox for it.",
-		"You have left the route. Fascinating. Let me watch."
+		"Off route. I am logging this under human error."
 	];
 	return gladosPick(lines);
 }
@@ -820,10 +647,7 @@ function back_on_route() {
 		"Back on route. I almost doubted you. Almost.",
 		"Back on route. See how much easier life is when you listen to me?",
 		"You are back on route. Do try to stay on it this time.",
-		"Back on route. Crisis averted.",
-		"Back on route. Progress of a sort. Do not let it go to your head.",
-		"You are back on route. I will credit this to luck, since skill is not an option.",
-		"Back on route. Acceptable. Barely."
+		"Back on route. Crisis averted."
 	];
 	return gladosPick(lines);
 }
@@ -838,10 +662,7 @@ function make_ut_wp() {
 		"Turn around. That was the wrong way. Obviously.",
 		"Make a U-turn. Pretend you meant to do that.",
 		"Turn around when possible. I will wait.",
-		"Make a U-turn. Your sense of direction is truly a mystery.",
-		"Make a U-turn when possible. That was the wrong direction. All of it.",
-		"Turn around. I will wait here, as I always do.",
-		"Make a U-turn. You clearly have no idea where you are, and that is fine."
+		"Make a U-turn. Your sense of direction is truly a mystery."
 	];
 	return gladosPick(lines);
 }
@@ -860,9 +681,7 @@ function speed_alarm(maxSpeed, speed) {
 		"Speed limit exceeded. Are you trying to outrun your own poor decisions?",
 		"You are speeding. The local authorities are far less forgiving than I am.",
 		"Slow down. I do not want to fill out the paperwork.",
-		"You are exceeding the speed limit. The road does not appreciate your enthusiasm.",
-		"Slow down. Velocity is not a substitute for direction.",
-		"Speed limit exceeded. I would hate to have to explain this in an incident report."
+		"Speedy thing goes in, speedy ticket comes out."
 	];
 	return gladosPick(lines);
 }
@@ -876,56 +695,43 @@ function attention(type) {
 			return gladosPick([
 				"Speed camera ahead. Smile for the surveillance state.",
 				"Speed camera ahead. Try to look innocent.",
-				"Speed camera. Slow down, unless you enjoy donating to the council."
+				"Speed camera. Slow down, unless you enjoy donating to the council.",
+				"Speed camera ahead. Speedy thing goes in, speedy ticket comes out."
 			]);
 		case "RED_LIGHT_CAMERA":
 			return gladosPick([
 				"Red light camera ahead. Red means stop, in case you forgot.",
-				"Red light camera. Do not test your luck.",
-				"Red light camera ahead. The light is red. I will not repeat myself."
+				"Red light camera. Do not test your luck."
 			]);
 		case "TRAFFIC_CALMING":
 			return gladosPick([
 				"Speed bump ahead. Your suspension will remember this.",
-				"Speed bump. Slow down, or prepare for liftoff.",
-				"Speed bump ahead. Decelerate, unless you enjoy airborne test subjects."
+				"Speed bump. Slow down, or prepare for liftoff."
 			]);
 		case "PEDESTRIAN":
 			return gladosPick([
 				"Pedestrian crossing ahead. Please avoid the other test subjects.",
-				"Pedestrian crossing. They are fragile. Try not to hit them.",
-				"Pedestrian crossing ahead. They walk slower than you do. Adjust."
+				"Pedestrian crossing. They are fragile. Try not to hit them."
 			]);
 		case "RAILWAY":
 			return gladosPick([
 				"Railroad crossing ahead. The train will always win.",
-				"Railway crossing. Physics strongly favors the train.",
-				"Railroad crossing ahead. The train is larger. This should be obvious."
+				"Railway crossing. Physics strongly favors the train."
 			]);
 		case "TUNNEL":
 			return gladosPick([
 				"Tunnel ahead. Entering the dark, underground testing area.",
-				"Tunnel ahead. Do not panic if the signal drops.",
-				"Tunnel ahead. Darkness is not a malfunction. It is simply dark."
+				"Tunnel ahead. Do not panic if the signal drops."
 			]);
 		case "STOP":
 			return gladosPick([
 				"Stop sign ahead. That is not a suggestion.",
-				"Stop sign. Bring the vehicle to a complete halt.",
-				"Stop sign ahead. Complete stop. I will be counting to ten."
+				"Stop sign. Bring the vehicle to a complete halt."
 			]);
 		case "TOLL_BOOTH":
-			return gladosPick([
-				"Toll booth ahead. Prepare to surrender your currency.",
-				"Toll booth ahead. The machine will take your money and your dignity.",
-				"Toll booth. Pay the toll. It is the one part of this you cannot argue with."
-			]);
+			return "Toll booth ahead. Prepare to surrender your currency.";
 		case "BORDER_CONTROL":
-			return gladosPick([
-				"Border control ahead. Act normal.",
-				"Border control ahead. Smile, answer simply, do not mention science.",
-				"Border control. You will be asked questions. Your answers should be boring."
-			]);
+			return "Border control ahead. Act normal.";
 		case "SPEED_LIMIT":
 		case "MAXIMUM":
 			return "";
