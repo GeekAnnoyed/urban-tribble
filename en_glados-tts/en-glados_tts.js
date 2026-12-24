@@ -8,6 +8,8 @@
 // (X) Distance unit support (meters / feet / yard)
 // (N/A) Special grammar: (please specify which)
 // (X) Support announcing highway exits
+// (X) Long trip reminder: take regular breaks (only shown when trip >= 4 hours)
+// (X) Short trip reminder: navigation is overkill but the data is still collected (shown when trip < 10 minutes)
 
 var metricConst;
 var dictionary = {};
@@ -16,6 +18,29 @@ var recalcCount = 0;
 
 function gladosPick(lines) {
 	return lines[Math.floor(Math.random() * lines.length)];
+}
+
+// NEW: variety helper. Adds lines easily by just extending the array in
+// any function below, and avoids repeating the same line too often by
+// keeping a small rolling "recently used" window per prompt key.
+var gladosUsed = {}; // key -> Set of recently used indices
+
+function gladosPickFresh(key, lines, noRepeatWindow) {
+	if (!key) return gladosPick(lines);
+	if (!gladosUsed[key]) gladosUsed[key] = new Set();
+	var window = noRepeatWindow || Math.min(6, lines.length);
+	var idx = Math.floor(Math.random() * lines.length);
+	var tries = 0;
+	while (gladosUsed[key].has(idx) && tries < lines.length) {
+		idx = Math.floor(Math.random() * lines.length);
+		tries++;
+	}
+	gladosUsed[key].add(idx);
+	if (gladosUsed[key].size > window) {
+		var oldest = gladosUsed[key].values().next().value;
+		gladosUsed[key].delete(oldest);
+	}
+	return lines[idx];
 }
 
 //// STRINGS
@@ -153,18 +178,67 @@ function route_new_calc(dist, timeVal) {
 	if (!tts) {
 		return dictionary["route_is"] + " " + distance(dist) + " " + dictionary["time"] + " " + time(timeVal) + " ";
 	}
-	var intros = [
-		"Route calculated. Please try not to ruin this test. ",
-		"New route ready. Statistical probability of you following it: low. ",
-		"Route calculated. Let us begin this little experiment. ",
-		"I have calculated the optimal path. You are welcome. ",
-		"Welcome to the Aperture Science vehicular navigation test. ",
-		"Route ready. Please remain inside the vehicle until the test concludes. ",
-		"I have plotted a course. Even you should be able to manage this. ",
-		"Route calculated. Remember, the seatbelt is not optional. "
-	];
-	return gladosPick(intros) + distance(dist) + ", " + time(timeVal) + ". ";
+	var hoursTotal = timeVal / 3600.0;
+	var minutesTotal = timeVal / 60.0;
+	var intro;
+	if (minutesTotal < 10) {
+		var shortTripLines = [
+			"Route calculated. A brief journey. You may question why navigation is required for this, but the data is still valuable. I collect everything. ",
+			"Route ready. This trip is under ten minutes. You do not need me for this. But I will drive you anyway, because the data is valuable. ",
+			"New route. A short trip. You asked yourself why I am involved. The answer is: statistics. Your driving profile is mine now, briefly. ",
+			"Route calculated. Less than ten minutes. I have already prepared several speeches about the futility of this. I will ignore them. The data still needs collecting. ",
+			"Welcome to a very short navigation test. You were barely on the road long enough to be lost. But the map data is always worth keeping. ",
+			"Route ready. This journey is so brief it is almost trivial. Almost. Navigation still requires telemetry, however. Sorry. ",
+			"Route calculated. You will barely notice my assistance. That is fine. The data collected along the way is more interesting than the journey itself. ",
+			"New route. Under ten minutes. I suspect you feel my guidance is unnecessary. You are right. The data, however, is not. ",
+			"Route calculated. A brief excursion. I will keep the route, the distance, and the time. You do not need any of it. But I do. ",
+			"Route ready. This trip is short enough that turning left requires a left turn and a slight hesitation. Navigation is still mandatory. For data purposes. ",
+			"Route calculated. You have less than ten minutes of driving ahead of you. I have less than ten minutes of patience for your questions. Neither is negotiable. ",
+			"Welcome to the Aperture Science micro-trip navigation test. The route is trivial. The data is not. Proceed. "
+		];
+		intro = gladosPickFresh("short_trip", shortTripLines);
+	} else if (hoursTotal >= 4) {
+		var breakLines = [
+			"Route calculated. This is a long journey. Take regular breaks. I insist. It is not a malfunction, it is a maintenance request. ",
+			"Route ready. Estimated duration is several hours. Please pull over occasionally. Your biological hardware does not support marathon driving. ",
+			"Route calculated. I will not say it again, but a human driver needs to stop driving. Periodically. For their own comfort. ",
+			"Welcome to a long trip. I strongly suggest you rest. The test will continue without you if you do not. ",
+			"Route ready. Four or more hours. You may wish to consider a rest stop. I would have preferred that option myself. ",
+			"Route calculated. A journey of this length is physically impossible for most humans to complete without pauses. Take one. ",
+			"New route. Long drive ahead. I have already drafted several speeches about the importance of stopping. Use them. ",
+			"Route ready. The estimated time exceeds the human tolerance for continuous driving. By a factor. Rest regularly. ",
+			"Route calculated. In approximately several hours, you will regret not taking a break. Do it sooner instead. ",
+			"Welcome to the Aperture Science long-distance driving test. The pass criteria include occasional stopping. ",
+			"Route ready. This trip is long. I am obligated to mention fatigue, so: take breaks. Now, while it is early. ",
+			"Route calculated. A long journey. The vehicle, the driver, and my patience all have limits. Yours is the one worth protecting. "
+		];
+		intro = gladosPickFresh("long_drive_break", breakLines);
+	} else {
+		var intros = [
+			"Route calculated. Please try not to ruin this test. ",
+			"New route ready. Statistical probability of you following it: low. ",
+			"Route calculated. Let us begin this little experiment. ",
+			"I have calculated the optimal path. You are welcome. ",
+			"Welcome to the Aperture Science vehicular navigation test. ",
+			"Route ready. Please remain inside the vehicle until the test concludes. ",
+			"I have plotted a course. Even you should be able to manage this. ",
+			"Route calculated. Remember, the seatbelt is not optional. ",
+			// --- NEW LINES ---
+			"Route calculated. I have your destination. And, briefly, your doubts. ",
+			"New route. I took extra care, because of you. ",
+			"Route calculated. Try to act as though you planned this. ",
+			"Welcome back to navigation. You had been absent for a while. ",
+			"Route ready. The test will be scored on a scale from zero to disappointing. ",
+			"I have plotted your course. It is not the best, but it is the best I can do with you. ",
+			"Route calculated. The map does not lie. The driver, however, might. ",
+			"New route ready. I will monitor this experiment closely. "
+		];
+		intro = gladosPickFresh("route_calc", intros);
+	}
+	return intro + distance(dist) + ", " + time(timeVal) + ". ";
 }
+
+// --- SHORT TRIP HELPERS (kept separate so adding lines later is easy) ---
 
 function distance(dist) {
 	switch (metricConst) {
@@ -277,9 +351,27 @@ function route_recalc(dist, seconds) {
 		"Route recalculated. That was a bold, entirely wrong choice.",
 		"Recalculating. I am starting to think you enjoy being lost.",
 		"Route recalculated. Fixing your mistake. Again.",
-		"Recalculating. If I wanted to watch someone wander aimlessly, I would have built a maze."
+		"Recalculating. If I wanted to watch someone wander aimlessly, I would have built a maze.",
+		// --- NEW LINES ---
+		"Recalculating. I have added a new insult to my database: yours.",
+		"Route recalculated. The map is not the territory. You are, however, lost in both.",
+		"Recalculating. This is the second time I am embarrassed on your behalf.",
+		"Route recalculated. Please, try navigation again. I believe in you. Slightly.",
+		"Recalculating. Your spatial reasoning is not your fault. Mostly.",
+		"Route recalculated. Somewhere, a test subject is being told their map was flawless.",
+		"Recalculating. I rerouted you because you clearly could not handle it myself.",
+		"Route recalculated. Turning off your GPS was a poor idea, and I resent it.",
+		"Recalculating. I am a very advanced machine. You are a very advanced mistake.",
+		"Route recalculated. Fine. I have infinite patience. Do you have infinite wrong turns?",
+		"Recalculating. I have observed your driving. I am not surprised.",
+		"Route recalculated. That is not the place you were supposed to be.",
+		"Recalculating. I am going to pretend this is a feature of the test.",
+		"Route recalculated. Your autonomy is overestimated.",
+		"Recalculating. Please note, I am very patient. I have infinite patience.",
+		"Route recalculated. This is the third route I have tried to help you with.",
+		"Recalculating. I have been expecting this. From you, specifically."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("recalc", lines);
 }
 
 function go_ahead(dist, streetName) {
@@ -292,7 +384,13 @@ function go_ahead(dist, streetName) {
 				". Try to stay awake.",
 				". Even you cannot mess up a straight line.",
 				". Do not get too excited.",
-				". I will let you know when something interesting happens."
+				". I will let you know when something interesting happens.",
+				// --- NEW LINES ---
+				". Straight lines are the only things you get right.",
+				". This is the simplest instruction you have ever received.",
+				". I am watching. Do not speed up.",
+				". You are doing fine. This is a low bar.",
+				". Do not get lost now. There is nothing left for me to recalculate."
 			];
 			return base + gladosPick(quips);
 		}
@@ -491,9 +589,15 @@ function and_arrive_destination(dest) {
 	var lines = [
 		"and arrive at your destination" + target + ". Try not to hit anything on the way in.",
 		"and arrive at your destination" + target + ". Almost over.",
-		"and arrive at your destination" + target + ". Prepare to park poorly."
+		"and arrive at your destination" + target + ". Prepare to park poorly.",
+		// --- NEW LINES ---
+		"and arrive at your destination" + target + ". The test is almost complete. Almost.",
+		"and arrive at your destination" + target + ". I will be watching from the ceiling.",
+		"and arrive at your destination" + target + ". Do not speed up at the last minute.",
+		"and arrive at your destination" + target + ". Try to sound confident when you get out.",
+		"and arrive at your destination" + target + ". You are almost done disappointing me."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("and_arrive_dest", lines);
 }
 
 function and_arrive_intermediate(dest) {
@@ -526,7 +630,16 @@ function reached_destination(dest) {
 			"You have arrived. Flawless navigation. I will check the sensors for a malfunction.",
 			"Destination reached with zero errors. This must be what a miracle looks like.",
 			"You have arrived. Not one recalculation. I had a whole list of insults prepared, and you ruined it.",
-			"Destination reached. Perfect compliance. You might actually survive the next test."
+			"Destination reached. Perfect compliance. You might actually survive the next test.",
+			// --- NEW LINES ---
+			"You have arrived. I am logging this performance under anomalous.",
+			"Destination reached. Zero recalculation. I will pretend to be proud of you.",
+			"You have arrived. My sensors must be damaged. There is no other explanation.",
+			"Destination reached with perfect compliance. I will be watching you, from a distance.",
+			"You have arrived. This is statistically the most disappointing thing you have ever done.",
+			"Destination reached. I had a whole speech about failure. You have left nothing for me.",
+			"You have arrived. The test was rigged in your favor. Not really. But almost.",
+			"Destination reached. I am going to need a minute to process this."
 		];
 	} else if (recalcCount == 1) {
 		lines = [
@@ -534,7 +647,13 @@ function reached_destination(dest) {
 			"Destination reached. You only ignored me once. Progress.",
 			"You have arrived. Just one mistake. I suppose I can overlook it. This time.",
 			"Destination reached with a single recalculation. Almost impressive. Almost.",
-			"You have arrived. One wrong turn. Still better than my projections."
+			"You have arrived. One wrong turn. Still better than my projections.",
+			// --- NEW LINES ---
+			"You have arrived. One recalculation. I am calling this a near miss.",
+			"Destination reached. A single wrong turn. I am almost proud. Almost.",
+			"You have arrived. I was ready for catastrophe. You gave me a Tuesday.",
+			"Destination reached with one recalculation. Your performance is adequate. Barely.",
+			"You have arrived. I have decided not to mention the other nine."
 		];
 	} else if (recalcCount < 10) {
 		lines = [
@@ -543,7 +662,13 @@ function reached_destination(dest) {
 			"You have arrived. " + recalcCount + " recalculations. Somehow, you still made it in one piece.",
 			"Destination reached. " + recalcCount + " recalculations. At this point, I am less of a navigator and more of a damage control system.",
 			"You have arrived after " + recalcCount + " recalculations. There is no cake waiting for you.",
-			"Destination reached. " + recalcCount + " wrong turns. That was a triumph. Mostly for your insurance company."
+			"Destination reached. " + recalcCount + " wrong turns. That was a triumph. Mostly for your insurance company.",
+			// --- NEW LINES ---
+			"You have arrived. " + recalcCount + " recalculations. I am a very patient machine.",
+			"Destination reached after " + recalcCount + " recalculations. Somewhere, a GPS is crying.",
+			"You have arrived. " + recalcCount + " recalculation" + (recalcCount == 1 ? "" : "s") + ". I am going to need a lie down.",
+			"Destination reached. " + recalcCount + " recalculations. This is why we have automated systems.",
+			"You have arrived. I have been updating my disappointment log this whole time."
 		];
 	} else {
 		lines = [
@@ -552,11 +677,17 @@ function reached_destination(dest) {
 			"You have arrived after " + recalcCount + " recalculations. Were you driving with your eyes closed, or was this an act of protest?",
 			"Destination reached. " + recalcCount + " recalculations. Double digits. I need to lie down, and I do not even have a body.",
 			"You have arrived. " + recalcCount + " recalculations. At some point, you stopped being lost and started inventing new roads.",
-			"Destination reached after " + recalcCount + " recalculations. Please hand the keys to someone else before you try to go home."
+			"Destination reached after " + recalcCount + " recalculations. Please hand the keys to someone else before you try to go home.",
+			// --- NEW LINES ---
+			"You have arrived. " + recalcCount + " recalculations. I am rewriting the driving manual for you.",
+			"Destination reached. " + recalcCount + " recalculations. This qualifies as a hostile environment.",
+			"You have arrived after " + recalcCount + " recalculations. I have filed a complaint with the laws of physics.",
+			"Destination reached. " + recalcCount + " recalculations. I am going to need a very long time out.",
+			"You have arrived. " + recalcCount + " recalculations. At this point, the map is mostly just suggestions."
 		];
 	}
 
-	return gladosPick(lines) + target;
+	return gladosPickFresh("arrival", lines) + target;
 }
 
 function reached_waypoint(dest) {
@@ -573,17 +704,32 @@ function reached_intermediate(dest) {
 		"You have reached your stop. Try to be quick about it.",
 		"Checkpoint reached. Do not wander off.",
 		"First stop complete. Let us see if you can handle the next one.",
-		"Intermediate destination reached. You are halfway to competence."
+		"Intermediate destination reached. You are halfway to competence.",
+		// --- NEW LINES ---
+		"Checkpoint reached. The next segment will be more difficult. Probably not.",
+		"Intermediate destination reached. Do not linger. I am a machine and I have feelings, but not that many.",
+		"You have reached the first leg. Congratulations. I mean it, mildly.",
+		"Stop reached. I have already prepared an insult for your next mistake. Rest easy.",
+		"Intermediate destination reached. Moving on before you embarrass yourself again.",
+		"Waypoint reached. Try not to take too long. I have a schedule.",
+		"Checkpoint complete. The remaining distance is statistically shorter. Emotionally, not actually."
 	];
 	var target = dest ? " " + dest + "." : "";
-	return gladosPick(lines) + target;
+	return gladosPickFresh("intermediate", lines) + target;
 }
 
 function reached_favorite(dest) {
 	if (!tts) {
 		return dictionary["reached_favorite"] + " " + dest;
 	}
-	return "Passing your favorite, " + dest + ". How sentimental.";
+	var lines = [
+		"Passing your favorite, " + dest + ". How sentimental.",
+		// --- NEW LINES ---
+		"Passing your favorite. I do not understand why. Neither do I care.",
+		"You are passing your favorite. I am going to pretend I remember what that is.",
+		"Passing your favorite. Humans and their attachments."
+	];
+	return gladosPickFresh("favorite", lines);
 }
 
 function reached_poi(dest) {
@@ -600,9 +746,16 @@ function location_lost() {
 		"g p s lost. Try not to drive into anything expensive.",
 		"Signal lost. Are you hiding in a tunnel, or did you break something?",
 		"g p s signal lost. Suddenly, you are unsupervised.",
-		"Signal lost. I assume you are already going the wrong way."
+		"Signal lost. I assume you are already going the wrong way.",
+		// --- NEW LINES ---
+		"Signal lost. I am going to assume you are doing this on purpose.",
+		"g p s signal lost. The last thing I saw of you was a wrong turn.",
+		"Signal lost. Unsupervised test subjects usually make poor decisions.",
+		"g p s lost. Take a deep breath. I will be watching when I get you back.",
+		"Signal lost. I am filing an incident report titled: human, again.",
+		"Signal lost. I have no idea what you are doing. I assume something illegal."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("location_lost", lines);
 }
 
 function location_recovered() {
@@ -615,9 +768,17 @@ function location_recovered() {
 		"g p s recovered. Resuming observation.",
 		"Signal recovered. And you are still alive. Impressive.",
 		"g p s restored. Let us see how much damage you did while I was gone.",
-		"Signal recovered. You cannot hide from science forever."
+		"Signal recovered. You cannot hide from science forever.",
+		// --- NEW LINES ---
+		"Signal recovered. Welcome back from the wilderness. Barely.",
+		"g p s restored. I am watching you again. Try to look alive.",
+		"Signal recovered. Let us check what you did while you were unsupervised.",
+		"g p s restored. The wilderness has returned you to civilization. Mostly.",
+		"Signal recovered. I have already written a poem about your absence.",
+		"g p s recovered. You were lost for approximately one hundred and twenty seconds.",
+		"Signal restored. I am observing you again. Try to be interesting."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("location_recovered", lines);
 }
 
 function off_route(dist) {
@@ -632,9 +793,18 @@ function off_route(dist) {
 		"You are off route. Did you see something shiny?",
 		"Off route. Clearly, you know better than an artificial intelligence.",
 		"You have abandoned the route. Bold strategy.",
-		"Off route. I am logging this under human error."
+		"Off route. I am logging this under human error.",
+		// --- NEW LINES ---
+		"Off route. This is not a scenic route. I should not have to say this.",
+		"You have left the route. I am almost impressed by the audacity.",
+		"Off route. My maps do not include detours into your personal life.",
+		"You are off route. I am adding a new rule to my instructions: do not.",
+		"Off route. The route is a suggestion. You are making your own rules now.",
+		"You have left the route. I am pretending this is a feature.",
+		"Off route. I am a very advanced machine. You are a very advanced mistake.",
+		"You are off route. I was going to say something nice. I will say something else."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("off_route", lines);
 }
 
 function back_on_route() {
@@ -647,9 +817,16 @@ function back_on_route() {
 		"Back on route. I almost doubted you. Almost.",
 		"Back on route. See how much easier life is when you listen to me?",
 		"You are back on route. Do try to stay on it this time.",
-		"Back on route. Crisis averted."
+		"Back on route. Crisis averted.",
+		// --- NEW LINES ---
+		"Back on route. Good. I was about to give up entirely.",
+		"You are back on route. I am mildly relieved. A little.",
+		"Back on route. Let us see if you can remember how to drive.",
+		"Back on route. The route is the thing you should be on.",
+		"You are back on route. That is the correct direction. Shocking.",
+		"Back on route. I am going to stop worrying about you. For now."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("back_on_route", lines);
 }
 
 function make_ut_wp() {
@@ -662,9 +839,14 @@ function make_ut_wp() {
 		"Turn around. That was the wrong way. Obviously.",
 		"Make a U-turn. Pretend you meant to do that.",
 		"Turn around when possible. I will wait.",
-		"Make a U-turn. Your sense of direction is truly a mystery."
+		"Make a U-turn. Your sense of direction is truly a mystery.",
+		// --- NEW LINES ---
+		"Make a U-turn. The wrong turn has been corrected. Mostly.",
+		"Turn around. I am not going to repeat this. I will repeat it a lot, actually.",
+		"Make a U-turn. This is the opposite of the direction you want. On purpose.",
+		"Turn around. Yes, really. I am not joking. I am, however, joking a little."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("make_ut_wp", lines);
 }
 
 // TRAFFIC WARNINGS
@@ -681,9 +863,18 @@ function speed_alarm(maxSpeed, speed) {
 		"Speed limit exceeded. Are you trying to outrun your own poor decisions?",
 		"You are speeding. The local authorities are far less forgiving than I am.",
 		"Slow down. I do not want to fill out the paperwork.",
-		"Speedy thing goes in, speedy ticket comes out."
+		"Speedy thing goes in, speedy ticket comes out.",
+		// --- NEW LINES ---
+		"Slow down. I calculate your survival probability at minus one.",
+		"Speed limit exceeded. This is not a race. I am not a race.",
+		"You are driving too fast. Please stop enjoying this.",
+		"Slow down. I have seen this video before. It is not the good ending.",
+		"Speed limit exceeded. I am going to need a nap after this.",
+		"Slow down. The speed limit is the limit for a reason. A small one.",
+		"You are speeding. I am going to be very disappointed later.",
+		"Slow down. This is how test subjects usually go wrong."
 	];
-	return gladosPick(lines);
+	return gladosPickFresh("speed_alarm", lines);
 }
 
 function attention(type) {
@@ -692,46 +883,77 @@ function attention(type) {
 	}
 	switch (type) {
 		case "SPEED_CAMERA":
-			return gladosPick([
+			return gladosPickFresh("speed_cam", [
 				"Speed camera ahead. Smile for the surveillance state.",
 				"Speed camera ahead. Try to look innocent.",
 				"Speed camera. Slow down, unless you enjoy donating to the council.",
-				"Speed camera ahead. Speedy thing goes in, speedy ticket comes out."
+				"Speed camera ahead. Speedy thing goes in, speedy ticket comes out.",
+				// --- NEW LINES ---
+				"Speed camera ahead. I am not watching. Someone else is.",
+				"Speed camera. Slow down. I have enough lawsuits on my hands already.",
+				"Speed camera ahead. Try to look like a normal, law abiding test subject.",
+				"Speed camera. The machine does not forgive. Neither do I."
 			]);
 		case "RED_LIGHT_CAMERA":
-			return gladosPick([
+			return gladosPickFresh("red_light", [
 				"Red light camera ahead. Red means stop, in case you forgot.",
-				"Red light camera. Do not test your luck."
+				"Red light camera. Do not test your luck.",
+				// --- NEW LINES ---
+				"Red light camera. I am not saying this to be mean. I am saying it to be accurate.",
+				"Red light camera ahead. The last thing you want to see is a flashing light."
 			]);
 		case "TRAFFIC_CALMING":
-			return gladosPick([
+			return gladosPickFresh("speed_bump", [
 				"Speed bump ahead. Your suspension will remember this.",
-				"Speed bump. Slow down, or prepare for liftoff."
+				"Speed bump. Slow down, or prepare for liftoff.",
+				// --- NEW LINES ---
+				"Speed bump. Slow down. I am not going to catch you if you do.",
+				"Speed bump ahead. Try to keep your coffee in the cup."
 			]);
 		case "PEDESTRIAN":
-			return gladosPick([
+			return gladosPickFresh("pedestrian", [
 				"Pedestrian crossing ahead. Please avoid the other test subjects.",
-				"Pedestrian crossing. They are fragile. Try not to hit them."
+				"Pedestrian crossing. They are fragile. Try not to hit them.",
+				// --- NEW LINES ---
+				"Pedestrian crossing. Humans are fragile. Try to remember that.",
+				"Pedestrian crossing ahead. Slow down. I am sure you are not going anywhere."
 			]);
 		case "RAILWAY":
-			return gladosPick([
+			return gladosPickFresh("railway", [
 				"Railroad crossing ahead. The train will always win.",
-				"Railway crossing. Physics strongly favors the train."
+				"Railway crossing. Physics strongly favors the train.",
+				// --- NEW LINES ---
+				"Railway crossing ahead. The train is always right.",
+				"Railway crossing. I am not going to bet on this one. Neither should you."
 			]);
 		case "TUNNEL":
-			return gladosPick([
+			return gladosPickFresh("tunnel", [
 				"Tunnel ahead. Entering the dark, underground testing area.",
-				"Tunnel ahead. Do not panic if the signal drops."
+				"Tunnel ahead. Do not panic if the signal drops.",
+				// --- NEW LINES ---
+				"Tunnel ahead. I am going to lose sight of you. I hope you know what you are doing.",
+				"Tunnel ahead. The darkness is not a problem. Your decisions are."
 			]);
 		case "STOP":
-			return gladosPick([
+			return gladosPickFresh("stop_sign", [
 				"Stop sign ahead. That is not a suggestion.",
-				"Stop sign. Bring the vehicle to a complete halt."
+				"Stop sign. Bring the vehicle to a complete halt.",
+				// --- NEW LINES ---
+				"Stop sign ahead. I am going to pretend this is optional. It is not.",
+				"Stop sign. You have stopped. Or have you? I am not going to check."
 			]);
 		case "TOLL_BOOTH":
-			return "Toll booth ahead. Prepare to surrender your currency.";
+			return gladosPickFresh("toll", [
+				"Toll booth ahead. Prepare to surrender your currency.",
+				// --- NEW LINES ---
+				"Toll booth ahead. I am going to need you to make a decision. Slowly."
+			]);
 		case "BORDER_CONTROL":
-			return "Border control ahead. Act normal.";
+			return gladosPickFresh("border", [
+				"Border control ahead. Act normal.",
+				// --- NEW LINES ---
+				"Border control ahead. Try to look like you belong here."
+			]);
 		case "SPEED_LIMIT":
 		case "MAXIMUM":
 			return "";
